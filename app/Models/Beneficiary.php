@@ -54,6 +54,8 @@ class Beneficiary extends Model
         'photo',
         'signature',
         'status',
+        'status_before_deceased',
+        'deceased_marked_at',
         'has_spouse',
         'number_of_children',
         'remarks',
@@ -77,6 +79,10 @@ class Beneficiary extends Model
         'submitted_by',
         'updated_by',
         'created_at' // Allow mobile app to set original creation date
+    ];
+
+    protected $casts = [
+        'deceased_marked_at' => 'datetime',
     ];
 
     /**

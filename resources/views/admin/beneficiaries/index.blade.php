@@ -28,6 +28,20 @@
                     <div class="card-body p-3">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
+                                <p class="mb-1 text-uppercase" style="font-size: 11px; letter-spacing: 0.5px; color: #7f1d1d;">Deceased</p>
+                                <h3 class="mb-0 font-weight-bold text-danger">{{ number_format($statusCounts['deceased']) }}</h3>
+                                <small class="text-muted">Marked deceased</small>
+                            </div>
+                            <div class="stats-icon bg-danger-light"><i class="fe fe-heart text-danger"></i></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3">
+                <div class="card stats-card border-0 shadow-sm">
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
                                 <p class="mb-1 text-uppercase"
                                     style="font-size: 11px; letter-spacing: 0.5px; color: #01542B;">
                                     Active</p>
@@ -171,6 +185,8 @@
                                                 <option value="rejected"
                                                     {{ request('status') == 'rejected' ? 'selected' : '' }}>Rejected
                                                 </option>
+                                                <option value="deceased"
+                                                    {{ request('status') == 'deceased' ? 'selected' : '' }}>Deceased</option>
                                             </select>
                                         </div>
                                         <div class="col-lg-2 col-md-6 mb-2">
@@ -385,6 +401,10 @@
                                                 @elseif ($beneficiary->status == 'rejected')
                                                     <span class="">
                                                         <i class="fe fe-x-circle"></i> Rejected
+                                                    </span>
+                                                @elseif ($beneficiary->status == 'deceased')
+                                                    <span class="text-danger fw-bold">
+                                                        <i class="fe fe-heart"></i> Deceased
                                                     </span>
                                                 @else
                                                     <span class="">

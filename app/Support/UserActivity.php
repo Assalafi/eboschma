@@ -57,6 +57,7 @@ class UserActivity
         ['admissions', 'admitted_by'],
         ['authorizations', 'approved_by'],
         ['contribution_uploads', 'uploaded_by'],
+        ['bulk_id_card_jobs', 'user_id'],
         ['doctor_ward', 'user_id'],
         ['nurse_ward', 'user_id'],
         ['drug_administrations', 'administered_by'],

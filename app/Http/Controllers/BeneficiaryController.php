@@ -54,6 +54,7 @@ class BeneficiaryController extends Controller
             'inactive' => Beneficiary::where('status', 'inactive')->count(),
             'pending' => Beneficiary::where('status', 'pending')->count(),
             'rejected' => Beneficiary::where('status', 'rejected')->count(),
+            'deceased' => Beneficiary::where('status', 'deceased')->count(),
         ];
 
         // Apply filters
@@ -1148,11 +1149,26 @@ class BeneficiaryController extends Controller
                     ->route('beneficiaries.index')
                     ->with('success', count($beneficiaryIds) . ' beneficiary(ies) deleted successfully');
             } else {
-                // Update status for selected beneficiaries
-                Beneficiary::whereIn('id', $beneficiaryIds)->update(['status' => $action]);
+                // Keep deceased records on the explicit restore path so bulk
+                // status changes cannot bypass their preserved prior status.
+                $deceasedCount = Beneficiary::whereIn('id', $beneficiaryIds)
+                    ->where('status', 'deceased')
+                    ->count();
+
+                Beneficiary::whereIn('id', $beneficiaryIds)
+                    ->where(function ($query) {
+                        $query->whereNull('status')->orWhere('status', '!=', 'deceased');
+                    })
+                    ->update(['status' => $action]);
+
+                $message = count($beneficiaryIds) . ' beneficiary(ies) updated to ' . $action . ' status';
+                if ($deceasedCount > 0) {
+                    $message .= '; ' . $deceasedCount . ' deceased record(s) were left unchanged. Restore them individually first.';
+                }
+
                 return redirect()
                     ->route('beneficiaries.index')
-                    ->with('success', count($beneficiaryIds) . ' beneficiary(ies) updated to ' . $action . ' status');
+                    ->with('success', $message);
             }
         } catch (\Exception $e) {
             return redirect()
@@ -1167,16 +1183,43 @@ class BeneficiaryController extends Controller
     public function updateStatus(Request $request, Beneficiary $beneficiary)
     {
         $request->validate([
-            'status' => 'required|in:active,inactive,pending,rejected'
+            'status' => 'required|in:active,inactive,pending,rejected,deceased,restore'
         ]);
 
         try {
-            $beneficiary->status = $request->status;
+            $allowedStatuses = ['active', 'inactive', 'pending', 'rejected'];
+
+            if ($beneficiary->status === 'deceased' && $request->status !== 'restore') {
+                return redirect()->route('beneficiaries.show', $beneficiary->id)
+                    ->with('error', 'Restore this beneficiary before changing their status.');
+            }
+
+            if ($request->status === 'restore') {
+                if ($beneficiary->status !== 'deceased') {
+                    return redirect()->route('beneficiaries.show', $beneficiary->id)
+                        ->with('error', 'This beneficiary is not marked as deceased.');
+                }
+
+                $beneficiary->status = in_array($beneficiary->status_before_deceased, $allowedStatuses, true)
+                    ? $beneficiary->status_before_deceased
+                    : 'active';
+                $beneficiary->status_before_deceased = null;
+                $beneficiary->deceased_marked_at = null;
+            } elseif ($request->status === 'deceased') {
+                $beneficiary->status_before_deceased = $beneficiary->status;
+                $beneficiary->deceased_marked_at = now();
+                $beneficiary->status = 'deceased';
+            } else {
+                $beneficiary->status = $request->status;
+            }
+
             $beneficiary->save();
 
             return redirect()
                 ->route('beneficiaries.show', $beneficiary->id)
-                ->with('success', 'Beneficiary status updated to ' . ucfirst($request->status) . ' successfully');
+                ->with('success', $request->status === 'restore'
+                    ? 'Beneficiary restored to ' . ucfirst($beneficiary->status) . ' status.'
+                    : 'Beneficiary status updated to ' . ucfirst($request->status) . ' successfully');
         } catch (\Exception $e) {
             return redirect()
                 ->route('beneficiaries.show', $beneficiary->id)

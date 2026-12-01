@@ -30,28 +30,39 @@
                                 </a>
 
                                 <!-- Status Action Buttons -->
-                                @if ($beneficiary->status !== 'active')
-                                    <button type="button" class="btn btn-success btn-sm mr-1 mb-1"
-                                        onclick="changeStatus('active')">
-                                        <i class="fe fe-check-circle"></i> Activate
+                                @if ($beneficiary->status === 'deceased')
+                                    <button type="button" class="btn btn-outline-success btn-sm mr-1 mb-1"
+                                        onclick="changeStatus('restore')">
+                                        <i class="fe fe-rotate-ccw"></i> Restore Beneficiary
                                     </button>
-                                @endif
-                                @if ($beneficiary->status !== 'pending')
-                                    <button type="button" class="btn btn-warning btn-sm mr-1 mb-1"
-                                        onclick="changeStatus('pending')">
-                                        <i class="fe fe-clock"></i> Pending
-                                    </button>
-                                @endif
-                                @if ($beneficiary->status !== 'inactive')
-                                    <button type="button" class="btn btn-secondary btn-sm mr-1 mb-1"
-                                        onclick="changeStatus('inactive')">
-                                        <i class="fe fe-slash"></i> Deactivate
-                                    </button>
-                                @endif
-                                @if ($beneficiary->status !== 'rejected')
-                                    <button type="button" class="btn btn-outline-secondary btn-sm mr-1 mb-1"
-                                        onclick="changeStatus('rejected')">
-                                        <i class="fe fe-x-circle"></i> Reject
+                                @else
+                                    @if ($beneficiary->status !== 'active')
+                                        <button type="button" class="btn btn-success btn-sm mr-1 mb-1"
+                                            onclick="changeStatus('active')">
+                                            <i class="fe fe-check-circle"></i> Activate
+                                        </button>
+                                    @endif
+                                    @if ($beneficiary->status !== 'pending')
+                                        <button type="button" class="btn btn-warning btn-sm mr-1 mb-1"
+                                            onclick="changeStatus('pending')">
+                                            <i class="fe fe-clock"></i> Pending
+                                        </button>
+                                    @endif
+                                    @if ($beneficiary->status !== 'inactive')
+                                        <button type="button" class="btn btn-secondary btn-sm mr-1 mb-1"
+                                            onclick="changeStatus('inactive')">
+                                            <i class="fe fe-slash"></i> Deactivate
+                                        </button>
+                                    @endif
+                                    @if ($beneficiary->status !== 'rejected')
+                                        <button type="button" class="btn btn-outline-secondary btn-sm mr-1 mb-1"
+                                            onclick="changeStatus('rejected')">
+                                            <i class="fe fe-x-circle"></i> Reject
+                                        </button>
+                                    @endif
+                                    <button type="button" class="btn btn-outline-danger btn-sm mr-1 mb-1"
+                                        onclick="changeStatus('deceased')">
+                                        <i class="fe fe-heart"></i> Mark Deceased
                                     </button>
                                 @endif
 
@@ -245,12 +256,19 @@
                                                         <span>
                                                             <i class="fe fe-x-circle"></i> Rejected
                                                         </span>
+                                                    @elseif ($beneficiary->status == 'deceased')
+                                                        <span class="text-danger font-weight-bold">
+                                                            <i class="fe fe-heart"></i> Deceased
+                                                        </span>
                                                     @else
                                                         <span>
                                                             <i class="fe fe-slash"></i> Inactive
                                                         </span>
                                                     @endif
                                                 </div>
+                                                @if ($beneficiary->status === 'deceased' && $beneficiary->deceased_marked_at)
+                                                    <small class="text-muted d-block mt-1">Marked deceased {{ $beneficiary->deceased_marked_at->format('M j, Y') }}</small>
+                                                @endif
                                             </div>
 
                                             <div class="col-md-9">
@@ -322,6 +340,10 @@
                                                             @elseif ($beneficiary->status == 'rejected')
                                                                 <span>
                                                                     <i class="fe fe-x-circle"></i> Rejected
+                                                                </span>
+                                                            @elseif ($beneficiary->status == 'deceased')
+                                                                <span class="text-danger font-weight-bold">
+                                                                    <i class="fe fe-heart"></i> Deceased
                                                                 </span>
                                                             @else
                                                                 <span>
@@ -820,10 +842,15 @@
                 'active': 'Active',
                 'pending': 'Pending',
                 'inactive': 'Inactive',
-                'rejected': 'Rejected'
+                'rejected': 'Rejected',
+                'deceased': 'Deceased',
+                'restore': 'Restore to previous status'
             };
 
-            if (confirm(`Are you sure you want to mark this beneficiary as ${statusLabels[status]}?`)) {
+            const action = status === 'restore'
+                ? 'restore this beneficiary to their previous status'
+                : `mark this beneficiary as ${statusLabels[status]}`;
+            if (confirm(`Are you sure you want to ${action}?`)) {
                 document.getElementById('status-input').value = status;
                 document.getElementById('status-change-form').submit();
             }

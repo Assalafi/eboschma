@@ -25,6 +25,10 @@ class ReferralController extends Controller
                 ? ($searchInput['value'] ?? '')
                 : $searchInput;
             $search = trim((string) $request->input('referral_search', $legacySearch));
+            // Enrollee and file numbers are identifiers; match them from the
+            // beginning so MySQL can use their indexes. Keep contains-search
+            // behavior for ordinary names and other free text.
+            $searchPattern = str_contains($search, '/') ? $search . '%' : "%{$search}%";
 
             $query = ServiceReferral::with([
                 'encounter.patient', 
@@ -64,69 +68,86 @@ class ReferralController extends Controller
                 ->when(request('to_facility_id'), function ($q, $toFacilityId) {
                     $q->where('to_facility_id', $toFacilityId);
                 })
-                ->when($search !== '', function ($q) use ($search) {
-                    $q->where(function ($sub) use ($search) {
-                        $sub->whereHas('authorization', function ($a) use ($search) {
-                            $a->where('authorization_code', 'like', "%{$search}%");
+                ->when($search !== '', function ($q) use ($searchPattern) {
+                    $q->where(function ($sub) use ($searchPattern) {
+                        $sub->whereHas('authorization', function ($a) use ($searchPattern) {
+                            $a->where('authorization_code', 'like', $searchPattern);
                         })
-                        ->orWhereHas('encounter.patient', function ($p) use ($search) {
-                            $p->where('enrollee_number', 'like', "%{$search}%")
-                              ->orWhere('file_number', 'like', "%{$search}%")
-                              ->orWhereExists(function ($sub2) use ($search) {
+                        ->orWhereHas('encounter.patient', function ($p) use ($searchPattern) {
+                            $p->where('enrollee_number', 'like', $searchPattern)
+                              ->orWhere('file_number', 'like', $searchPattern)
+                              ->orWhereExists(function ($sub2) use ($searchPattern) {
                                   $sub2->select(\DB::raw(1))
                                        ->from('beneficiaries')
                                        ->whereColumn('beneficiaries.boschma_no', 'patients.enrollee_number')
-                                       ->where('beneficiaries.fullname', 'like', "%{$search}%");
+                                       ->where('beneficiaries.fullname', 'like', $searchPattern);
                               })
-                              ->orWhereExists(function ($sub2) use ($search) {
+                              ->orWhereExists(function ($sub2) use ($searchPattern) {
                                   $sub2->select(\DB::raw(1))
                                        ->from('spouses')
                                        ->whereColumn('spouses.boschma_no', 'patients.enrollee_number')
-                                       ->where('spouses.name', 'like', "%{$search}%");
+                                       ->where('spouses.name', 'like', $searchPattern);
                               })
-                              ->orWhereExists(function ($sub2) use ($search) {
+                              ->orWhereExists(function ($sub2) use ($searchPattern) {
                                   $sub2->select(\DB::raw(1))
                                        ->from('children')
                                        ->whereColumn('children.boschma_no', 'patients.enrollee_number')
-                                       ->where('children.name', 'like', "%{$search}%");
+                                       ->where('children.name', 'like', $searchPattern);
                               });
                         });
                     });
                 });
 
-            // Calculate stats based on the current filters
+            // Calculate all header counts in one scan instead of running four
+            // identical, potentially expensive search counts.
+            $statsRow = (clone $query)
+                ->reorder()
+                ->selectRaw(
+                    'COUNT(*) AS total, '
+                    . 'SUM(CASE WHEN approval_status = ? THEN 1 ELSE 0 END) AS accepted, '
+                    . 'SUM(CASE WHEN status != ? THEN 1 ELSE 0 END) AS completed, '
+                    . 'SUM(CASE WHEN approval_status = ? THEN 1 ELSE 0 END) AS pending',
+                    ['approved', 'pending', 'pending']
+                )
+                ->first();
             $stats = [
-                'total' => (clone $query)->count(),
-                'accepted' => (clone $query)->where('approval_status', 'approved')->count(),
-                'completed' => (clone $query)->where('status', '!=', 'pending')->count(),
-                'pending' => (clone $query)->where('approval_status', 'pending')->count(),
+                'total' => (int) ($statsRow->total ?? 0),
+                'accepted' => (int) ($statsRow->accepted ?? 0),
+                'completed' => (int) ($statsRow->completed ?? 0),
+                'pending' => (int) ($statsRow->pending ?? 0),
             ];
 
             $referrals = $query->orderBy('created_at', 'desc');
 
             return DataTables::of($referrals)
                 ->with('stats', $stats)
+                // The custom search has already narrowed this query, and its
+                // aggregate above gives the exact result count. Reuse it for
+                // DataTables instead of executing the same count twice more.
+                ->setTotalRecords($stats['total'])
+                ->setFilteredRecords($stats['total'])
                 ->filterColumn('encounter.patient.firstname', function($query, $keyword) {
-                    $query->whereHas('encounter.patient', function($q) use ($keyword) {
-                        $q->where('enrollee_number', 'LIKE', "%{$keyword}%")
-                          ->orWhere('file_number', 'LIKE', "%{$keyword}%")
-                          ->orWhereExists(function($sub) use ($keyword) {
+                    $pattern = str_contains($keyword, '/') ? $keyword . '%' : "%{$keyword}%";
+                    $query->whereHas('encounter.patient', function($q) use ($pattern) {
+                        $q->where('enrollee_number', 'LIKE', $pattern)
+                          ->orWhere('file_number', 'LIKE', $pattern)
+                          ->orWhereExists(function($sub) use ($pattern) {
                               $sub->select(\DB::raw(1))
                                   ->from('beneficiaries')
                                   ->whereColumn('beneficiaries.boschma_no', 'patients.enrollee_number')
-                                  ->where('beneficiaries.fullname', 'LIKE', "%{$keyword}%");
+                                  ->where('beneficiaries.fullname', 'LIKE', $pattern);
                           })
-                          ->orWhereExists(function($sub) use ($keyword) {
+                          ->orWhereExists(function($sub) use ($pattern) {
                               $sub->select(\DB::raw(1))
                                   ->from('spouses')
                                   ->whereColumn('spouses.boschma_no', 'patients.enrollee_number')
-                                  ->where('spouses.name', 'LIKE', "%{$keyword}%");
+                                  ->where('spouses.name', 'LIKE', $pattern);
                           })
-                          ->orWhereExists(function($sub) use ($keyword) {
+                          ->orWhereExists(function($sub) use ($pattern) {
                               $sub->select(\DB::raw(1))
                                   ->from('children')
                                   ->whereColumn('children.boschma_no', 'patients.enrollee_number')
-                                  ->where('children.name', 'LIKE', "%{$keyword}%");
+                                  ->where('children.name', 'LIKE', $pattern);
                           });
                     });
                 })

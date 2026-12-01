@@ -227,7 +227,7 @@ class DrugStockRequest extends Model
 
         $this->status = self::STATUS_REJECTED;
         $this->rejection_reason = $reason;
-        if ($notes) {
+        if ($reason) {
             $this->notes = ($this->notes ? $this->notes . "\n\n" : '') . "Rejection notes: " . $reason;
         }
         $this->save();

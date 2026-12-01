@@ -145,6 +145,10 @@
         <div class="ref-panel ref-table-panel">
             <div class="ref-panel-head">
                 <h3><i class="fas fa-list-ul"></i> All Referrals</h3>
+                <span id="referrals-loading" class="ref-loading-status" role="status" aria-live="polite" hidden>
+                    <span class="spinner-border spinner-border-sm text-success" aria-hidden="true"></span>
+                    Loading referrals…
+                </span>
                 <span class="ref-count">Live</span>
             </div>
             <div class="ref-panel-body p-0">
@@ -184,13 +188,21 @@
             }
 
             $(document).ready(function() {
-                var table = $('#referralsTable').on('xhr.dt', function(e, settings, json) {
+                var table = $('#referralsTable')
+                .on('preXhr.dt', function() {
+                    $('#referrals-loading').prop('hidden', false).removeClass('is-error').text('');
+                    $('#referrals-loading').append('<span class="spinner-border spinner-border-sm text-success" aria-hidden="true"></span> Loading referrals…');
+                })
+                .on('xhr.dt', function(e, settings, json) {
+                    $('#referrals-loading').prop('hidden', true).empty();
                     if (json && json.stats) {
                         $('#stat-total').text(Number(json.stats.total || 0).toLocaleString());
                         $('#stat-accepted').text(Number(json.stats.accepted || 0).toLocaleString());
                         $('#stat-completed').text(Number(json.stats.completed || 0).toLocaleString());
                         $('#stat-pending').text(Number(json.stats.pending || 0).toLocaleString());
                     }
+                }).on('error.dt', function() {
+                    $('#referrals-loading').prop('hidden', false).addClass('is-error').text('Unable to load referrals. Try again.');
                 }).DataTable({
                     processing: true,
                     serverSide: true,
@@ -205,13 +217,13 @@
                         url: '{{ route('referrals.index') }}',
                         type: 'GET',
                         data: function(d) {
-                            // Preserve DataTables' standard search[value]
-                            // structure so server-side filtering receives the
-                            // value consistently across DataTables versions.
+                            // Keep referral search separate from DataTables'
+                            // built-in global search to avoid a second filter.
                             if (!d.search || typeof d.search !== 'object') {
                                 d.search = { value: '', regex: false };
                             }
-                            d.search.value = $('#filter_search').val();
+                            d.referral_search = $('#filter_search').val();
+                            d.search.value = '';
                             d.search.regex = false;
                             d.program_id = $('#filter_program').val();
                             d.status = $('#filter_status').val();
@@ -390,6 +402,9 @@
             .ref-panel-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--ref-border); background: #f8fafc; }
             .ref-panel-head h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--ref-ink); display: flex; align-items: center; gap: 8px; }
             .ref-panel-head h3 i { color: var(--ref-primary); }
+            .ref-loading-status { display: inline-flex; align-items: center; gap: 8px; color: var(--ref-muted); font-size: 12px; font-weight: 600; }
+            .ref-loading-status[hidden] { display: none !important; }
+            .ref-loading-status.is-error { color: #b91c1c; }
             .ref-panel-body { padding: 18px; }
             .ref-count { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #059669; background: rgba(16,185,129,.12); padding: 3px 10px; border-radius: 999px; }
 

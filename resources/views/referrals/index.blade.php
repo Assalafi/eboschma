@@ -194,6 +194,11 @@
                 }).DataTable({
                     processing: true,
                     serverSide: true,
+                    // The page has its own search field and the controller
+                    // applies that search across referral, patient, and
+                    // authorization data. Disable DataTables' second global
+                    // column search so it cannot filter those matches away.
+                    searching: false,
                     // Preserve current page / filters across reloads (e.g. after approve/reject redirect)
                     stateSave: true,
                     ajax: {
@@ -236,25 +241,25 @@
                 });
 
                 $('#btn_filter').click(function() {
-                    table.ajax.reload();
+                    table.ajax.reload(null, true);
                 });
 
                 $('#filter_program, #filter_status, #filter_type, #filter_from_facility, #filter_to_facility, #filter_start_date, #filter_end_date').change(function() {
-                    table.ajax.reload();
+                    table.ajax.reload(null, true);
                 });
 
                 var searchTimer;
                 $('#filter_search').on('keyup', function() {
                     clearTimeout(searchTimer);
                     searchTimer = setTimeout(function() {
-                        table.ajax.reload();
+                        table.ajax.reload(null, true);
                     }, 400);
                 });
 
                 $('#btn_reset').click(function() {
                     $('#filter_search, #filter_program, #filter_status, #filter_type, #filter_from_facility, #filter_to_facility, #filter_start_date, #filter_end_date').val('');
                     try { table.state.clear(); } catch (e) {}
-                    table.ajax.reload();
+                    table.ajax.reload(null, true);
                 });
             });
 

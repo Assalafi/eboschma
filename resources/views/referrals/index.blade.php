@@ -200,7 +200,14 @@
                         url: '{{ route('referrals.index') }}',
                         type: 'GET',
                         data: function(d) {
-                            d.search = $('#filter_search').val();
+                            // Preserve DataTables' standard search[value]
+                            // structure so server-side filtering receives the
+                            // value consistently across DataTables versions.
+                            if (!d.search || typeof d.search !== 'object') {
+                                d.search = { value: '', regex: false };
+                            }
+                            d.search.value = $('#filter_search').val();
+                            d.search.regex = false;
                             d.program_id = $('#filter_program').val();
                             d.status = $('#filter_status').val();
                             d.referral_type = $('#filter_type').val();

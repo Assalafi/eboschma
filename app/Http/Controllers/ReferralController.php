@@ -17,6 +17,15 @@ class ReferralController extends Controller
     public function index(Request $request)
     {
         if (request()->ajax()) {
+            // DataTables sends search as an object ({ value, regex }), while
+            // older clients may still send it as a plain string. Normalize
+            // both formats before applying the custom referral search.
+            $searchInput = $request->input('search');
+            $search = is_array($searchInput)
+                ? ($searchInput['value'] ?? '')
+                : $searchInput;
+            $search = trim((string) $search);
+
             $query = ServiceReferral::with([
                 'encounter.patient', 
                 'fromFacility', 
@@ -55,7 +64,7 @@ class ReferralController extends Controller
                 ->when(request('to_facility_id'), function ($q, $toFacilityId) {
                     $q->where('to_facility_id', $toFacilityId);
                 })
-                ->when(request('search'), function ($q, $search) {
+                ->when($search !== '', function ($q) use ($search) {
                     $q->where(function ($sub) use ($search) {
                         $sub->whereHas('authorization', function ($a) use ($search) {
                             $a->where('authorization_code', 'like', "%{$search}%");

@@ -3,7 +3,7 @@
 @section('content')
     <div class="container-fluid pt-3">
         <!-- Status Summary Cards -->
-        <div class="row mb-3">
+        <div class="beneficiary-summary-grid mb-4">
             <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3">
                 <div class="card stats-card border-0 shadow-sm">
                     <div class="card-body p-3">
@@ -656,7 +656,55 @@
         /* Stats Cards */
         .stats-card {
             border-radius: 8px;
+            height: 100%;
+            min-height: 132px;
             transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .beneficiary-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .beneficiary-summary-grid > * {
+            min-width: 0;
+            margin: 0 !important;
+        }
+
+        .beneficiary-summary-grid .stats-card {
+            margin-bottom: 0 !important;
+        }
+
+        .beneficiary-summary-grid > [class*="col-"] {
+            width: auto;
+            max-width: none;
+            padding: 0;
+            flex: none;
+        }
+
+        .beneficiary-summary-grid > a {
+            height: 100%;
+        }
+
+        @media (max-width: 1199.98px) {
+            .beneficiary-summary-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 767.98px) {
+            .beneficiary-summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+        }
+
+        @media (max-width: 479.98px) {
+            .beneficiary-summary-grid {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 10px;
+            }
         }
 
         .stats-card:hover {

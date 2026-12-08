@@ -57,6 +57,65 @@ class BeneficiaryController extends Controller
             'deceased' => Beneficiary::where('status', 'deceased')->count(),
         ];
 
+        $adultDependantsView = $request->boolean('adult_dependants');
+        $adultDependantsCount = Child::whereNotNull('dob')
+            ->whereDate('dob', '<=', now()->subYears(18)->toDateString())
+            ->count();
+
+        if ($adultDependantsView) {
+            $adultDependantsQuery = Child::with(['beneficiary.facility', 'facility'])
+                ->whereNotNull('dob')
+                ->whereDate('dob', '<=', now()->subYears(18)->toDateString());
+
+            if ($request->filled('search')) {
+                $search = trim($request->search);
+                $adultDependantsQuery->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('boschma_no', 'like', "%{$search}%")
+                        ->orWhere('nin', 'like', "%{$search}%")
+                        ->orWhereHas('beneficiary', function ($parent) use ($search) {
+                            $parent->where('fullname', 'like', "%{$search}%")
+                                ->orWhere('boschma_no', 'like', "%{$search}%")
+                                ->orWhere('nin', 'like', "%{$search}%");
+                        });
+                });
+            }
+
+            if ($request->filled('facility_id')) {
+                $adultDependantsQuery->where(function ($q) use ($request) {
+                    $q->where('facility_id', $request->facility_id)
+                        ->orWhereHas('beneficiary', fn ($parent) => $parent->where('facility_id', $request->facility_id));
+                });
+            }
+
+            if ($request->filled('program_id')) {
+                $adultDependantsQuery->whereHas('beneficiary', fn ($parent) => $parent->where('program_id', $request->program_id));
+            }
+
+            if ($request->filled('gender')) {
+                $adultDependantsQuery->where('gender', $request->gender);
+            }
+
+            if ($request->filled('category')) {
+                $adultDependantsQuery->whereHas('beneficiary', fn ($parent) => $parent->where('category', $request->category));
+            }
+
+            $adultDependants = $adultDependantsQuery->orderBy('name')->paginate(20)->withQueryString();
+            $facilities = Facility::orderBy('name')->get();
+            $programs = Program::orderBy('name')->get();
+            $categories = \App\Models\BeneficiaryCategory::orderBy('name')->get();
+
+            return view('admin.beneficiaries.index', [
+                'beneficiaries' => $adultDependants,
+                'facilities' => $facilities,
+                'programs' => $programs,
+                'categories' => $categories,
+                'statusCounts' => $statusCounts,
+                'adultDependantsView' => true,
+                'adultDependantsCount' => $adultDependantsCount,
+            ]);
+        }
+
         // Apply filters
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -152,6 +211,8 @@ class BeneficiaryController extends Controller
             'programs' => $programs,
             'categories' => $categories,
             'statusCounts' => $statusCounts,
+            'adultDependantsView' => false,
+            'adultDependantsCount' => $adultDependantsCount,
         ]);
     }
 

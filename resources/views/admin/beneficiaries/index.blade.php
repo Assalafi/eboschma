@@ -24,7 +24,7 @@
                 </div>
             </div>
             <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3">
-                <div class="card stats-card border-0 shadow-sm">
+                <div class="card stats-card border-0 shadow-sm h-100">
                     <div class="card-body p-3">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
@@ -36,6 +36,23 @@
                         </div>
                     </div>
                 </div>
+            </div>
+            <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3">
+                <a href="{{ route('beneficiaries.index', ['adult_dependants' => 1]) }}"
+                    class="d-block text-decoration-none text-reset" aria-label="Show children aged 18 and older">
+                    <div class="card stats-card border-0 shadow-sm h-100 {{ ($adultDependantsView ?? false) ? 'border border-danger' : '' }}">
+                        <div class="card-body p-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="mb-1 text-uppercase" style="font-size: 11px; letter-spacing: 0.5px; color: #7f1d1d;">Adult Dependants</p>
+                                    <h3 class="mb-0 font-weight-bold text-danger">{{ number_format($adultDependantsCount ?? 0) }}</h3>
+                                    <small class="text-muted">Children aged 18+ · click to view</small>
+                                </div>
+                                <div class="stats-icon bg-danger-light"><i class="fe fe-user-x text-danger"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                </a>
             </div>
             <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3">
                 <div class="card stats-card border-0 shadow-sm">
@@ -124,11 +141,11 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between mb-4">
                             <div>
-                                <h6 class="main-content-label mb-1" style="color: #01542B;">Beneficiaries Management</h6>
-                                <p class="card-sub-title" style="color: #01542B;">List of all registered
-                                    beneficiaries in the system</p>
+                                <h6 class="main-content-label mb-1" style="color: #01542B;">{{ ($adultDependantsView ?? false) ? 'Adult Dependants (18+)' : 'Beneficiaries Management' }}</h6>
+                                <p class="card-sub-title" style="color: #01542B;">{{ ($adultDependantsView ?? false) ? 'Children who have reached 18 are not eligible for dependant services.' : 'List of all registered beneficiaries in the system' }}</p>
                             </div>
                             <div class="d-flex gap-2">
+                                @if (!($adultDependantsView ?? false))
                                 <a href="{{ route('beneficiaries.upload.form') }}" class="btn btn-outline-primary"
                                     style="border-color: #01542B; color: #01542B;">
                                     <i class="fe fe-upload"></i> Bulk Upload
@@ -137,6 +154,7 @@
                                     style="background-color: #01542B; border-color: #01542B;">
                                     <i class="fe fe-plus-circle"></i> New Enrollment
                                 </a>
+                                @endif
                             </div>
                         </div>
 
@@ -162,6 +180,9 @@
                         <div class="card border-0 shadow-sm mb-3">
                             <div class="card-body p-3">
                                 <form method="GET" action="{{ route('beneficiaries.index') }}" id="filter-form">
+                                    @if ($adultDependantsView ?? false)
+                                        <input type="hidden" name="adult_dependants" value="1">
+                                    @endif
                                     <div class="row align-items-end">
                                         <div class="col-lg-3 col-md-6 mb-2">
                                             <label class="small mb-1" style="color: #01542B;">Search</label>
@@ -170,6 +191,7 @@
                                                 placeholder="Search by ID, Name, NIN, Phone..."
                                                 value="{{ request('search') }}">
                                         </div>
+                                        @if (!($adultDependantsView ?? false))
                                         <div class="col-lg-2 col-md-6 mb-2">
                                             <label class="small mb-1" style="color: #01542B;">Status</label>
                                             <select name="status" id="status" class="form-control form-control-sm">
@@ -189,6 +211,7 @@
                                                     {{ request('status') == 'deceased' ? 'selected' : '' }}>Deceased</option>
                                             </select>
                                         </div>
+                                        @endif
                                         <div class="col-lg-2 col-md-6 mb-2">
                                             <label class="small mb-1" style="color: #01542B;">Program</label>
                                             <select name="program_id" id="program_id"
@@ -243,6 +266,7 @@
                                                 style="background-color: #01542B; border-color: #01542B;">
                                                 <i class="fe fe-search"></i> Filter
                                             </button>
+                                            @if (!($adultDependantsView ?? false))
                                             <div class="btn-group flex-fill">
                                                 <button type="button" class="btn btn-sm btn-outline-success dropdown-toggle"
                                                     style="border-color: #01542B; color: #01542B;"
@@ -261,9 +285,10 @@
                                                     </button>
                                                 </div>
                                             </div>
+                                            @endif
                                         </div>
                                     </div>
-                                    @if (request()->hasAny(['search', 'status', 'program_id', 'facility_id', 'gender', 'category']))
+                                    @if (request()->hasAny(['search', 'status', 'program_id', 'facility_id', 'gender', 'category', 'adult_dependants']))
                                         <div class="mt-2">
                                             <a href="{{ route('beneficiaries.index') }}"
                                                 class="btn btn-sm btn-outline-secondary">
@@ -275,6 +300,62 @@
                             </div>
                         </div>
 
+                        @if ($adultDependantsView ?? false)
+                            <div class="alert alert-warning d-flex align-items-start gap-2" role="status">
+                                <i class="fe fe-alert-triangle mt-1"></i>
+                                <div><strong>Service eligibility:</strong> listed children are at least 18 years old and are blocked from dependant services in EHR. Open the family record to review their enrolment details.</div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover mg-b-0">
+                                    <thead class="thead-light">
+                                        <tr>
+                                            <th>Child</th>
+                                            <th>Child BOSCHMA ID</th>
+                                            <th>Date of Birth</th>
+                                            <th>Age</th>
+                                            <th>Parent / Primary Beneficiary</th>
+                                            <th>Facility</th>
+                                            <th>Eligibility</th>
+                                            <th>Record</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse ($beneficiaries as $child)
+                                            @php
+                                                $childAge = \Carbon\Carbon::parse($child->dob)->age;
+                                                $parent = $child->beneficiary;
+                                                $childFacility = $child->facility ?: $parent?->facility;
+                                            @endphp
+                                            <tr>
+                                                <td><strong>{{ $child->name }}</strong></td>
+                                                <td>{{ $child->boschma_no ?: 'N/A' }}</td>
+                                                <td>{{ \Carbon\Carbon::parse($child->dob)->format('d M Y') }}</td>
+                                                <td><span class="badge bg-danger">{{ $childAge }} years</span></td>
+                                                <td>
+                                                    {{ $parent?->fullname ?? 'Parent record unavailable' }}
+                                                    @if ($parent?->boschma_no)
+                                                        <small class="d-block text-muted">{{ $parent->boschma_no }}</small>
+                                                    @endif
+                                                </td>
+                                                <td>{{ $childFacility?->display_name ?? $childFacility?->name ?? 'Not assigned' }}</td>
+                                                <td><span class="badge bg-danger">Not eligible for dependant services</span></td>
+                                                <td>
+                                                    @if ($parent)
+                                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('beneficiaries.show', $parent->id) }}">
+                                                            <i class="fe fe-external-link"></i> Open family
+                                                        </a>
+                                                    @else
+                                                        <span class="text-muted">N/A</span>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr><td colspan="8" class="text-center text-muted py-4">No dependants aged 18 or older match these filters.</td></tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                        @else
                         <!-- Bulk Actions Bar -->
                         <div id="bulk-actions" class="card border-0 shadow-sm mb-3 bg-light" style="display: none;">
                             <div class="card-body p-2">
@@ -449,6 +530,7 @@
                                 </tbody>
                             </table>
                         </div>
+                        @endif
 
                         <!-- Pagination -->
                         <div

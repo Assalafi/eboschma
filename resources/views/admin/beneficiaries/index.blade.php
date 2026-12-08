@@ -4,7 +4,7 @@
     <div class="container-fluid pt-3">
         <!-- Status Summary Cards -->
         <div class="beneficiary-summary-grid mb-4">
-            <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3">
+            <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3 summary-card-link" data-card-href="{{ route('beneficiaries.index') }}" role="link" tabindex="0" aria-label="Show all beneficiaries">
                 <div class="card stats-card border-0 shadow-sm">
                     <div class="card-body p-3">
                         <div class="d-flex justify-content-between align-items-center">
@@ -23,7 +23,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3">
+            <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3 summary-card-link" data-card-href="{{ route('beneficiaries.index', ['status' => 'deceased']) }}" role="link" tabindex="0" aria-label="Show deceased beneficiaries">
                 <div class="card stats-card border-0 shadow-sm h-100">
                     <div class="card-body p-3">
                         <div class="d-flex justify-content-between align-items-center">
@@ -37,9 +37,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3">
-                <a href="{{ route('beneficiaries.index', ['adult_dependants' => 1]) }}"
-                    class="d-block text-decoration-none text-reset" aria-label="Show children aged 18 and older">
+            <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3 summary-card-link" data-card-href="{{ route('beneficiaries.index', ['adult_dependants' => 1]) }}" role="link" tabindex="0" aria-label="Show children aged 18 and older">
                     <div class="card stats-card border-0 shadow-sm h-100 {{ ($adultDependantsView ?? false) ? 'border border-danger' : '' }}">
                         <div class="card-body p-3">
                             <div class="d-flex justify-content-between align-items-center">
@@ -52,9 +50,22 @@
                             </div>
                         </div>
                     </div>
-                </a>
             </div>
-            <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3">
+            <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3 summary-card-link {{ ($childNameMismatchView ?? false) ? 'is-selected' : '' }}" data-card-href="{{ route('beneficiaries.index', ['child_name_mismatches' => 1]) }}" role="link" tabindex="0" aria-label="Show families where children have different last names">
+                <div class="card stats-card border-0 shadow-sm h-100 {{ ($childNameMismatchView ?? false) ? 'border border-warning' : '' }}">
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p class="mb-1 text-uppercase" style="font-size: 11px; letter-spacing: 0.5px; color: #856404;">Sibling Surname Mismatches</p>
+                                <h3 class="mb-0 font-weight-bold text-warning">{{ number_format($childNameMismatchCount ?? 0) }}</h3>
+                                <small class="text-muted">Families with different child surnames. Click to view.</small>
+                            </div>
+                            <div class="stats-icon bg-warning-light"><i class="fe fe-alert-triangle text-warning"></i></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3 summary-card-link" data-card-href="{{ route('beneficiaries.index', ['status' => 'active']) }}" role="link" tabindex="0" aria-label="Show active beneficiaries">
                 <div class="card stats-card border-0 shadow-sm">
                     <div class="card-body p-3">
                         <div class="d-flex justify-content-between align-items-center">
@@ -74,7 +85,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3">
+            <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3 summary-card-link" data-card-href="{{ route('beneficiaries.index', ['status' => 'pending']) }}" role="link" tabindex="0" aria-label="Show pending beneficiaries">
                 <div class="card stats-card border-0 shadow-sm">
                     <div class="card-body p-3">
                         <div class="d-flex justify-content-between align-items-center">
@@ -94,7 +105,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3">
+            <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3 summary-card-link" data-card-href="{{ route('beneficiaries.index', ['status' => 'inactive']) }}" role="link" tabindex="0" aria-label="Show inactive beneficiaries">
                 <div class="card stats-card border-0 shadow-sm">
                     <div class="card-body p-3">
                         <div class="d-flex justify-content-between align-items-center">
@@ -114,7 +125,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3">
+            <div class="col-xl col-lg-4 col-md-6 col-sm-12 mb-3 summary-card-link" data-card-href="{{ route('beneficiaries.index', ['status' => 'rejected']) }}" role="link" tabindex="0" aria-label="Show rejected beneficiaries">
                 <div class="card stats-card border-0 shadow-sm">
                     <div class="card-body p-3">
                         <div class="d-flex justify-content-between align-items-center">
@@ -141,11 +152,11 @@
                     <div class="card-body">
                         <div class="d-flex justify-content-between mb-4">
                             <div>
-                                <h6 class="main-content-label mb-1" style="color: #01542B;">{{ ($adultDependantsView ?? false) ? 'Adult Dependants (18+)' : 'Beneficiaries Management' }}</h6>
-                                <p class="card-sub-title" style="color: #01542B;">{{ ($adultDependantsView ?? false) ? 'Children who have reached 18 are not eligible for dependant services.' : 'List of all registered beneficiaries in the system' }}</p>
+                                <h6 class="main-content-label mb-1" style="color: #01542B;">{{ ($adultDependantsView ?? false) ? 'Adult Dependants (18+)' : (($childNameMismatchView ?? false) ? 'Children Name Mismatches' : 'Beneficiaries Management') }}</h6>
+                                <p class="card-sub-title" style="color: #01542B;">{{ ($adultDependantsView ?? false) ? 'Children who have reached 18 are not eligible for dependant services.' : (($childNameMismatchView ?? false) ? 'Families where siblings have different last names. A child’s surname does not need to match the principal beneficiary.' : 'List of all registered beneficiaries in the system') }}</p>
                             </div>
                             <div class="d-flex gap-2">
-                                @if (!($adultDependantsView ?? false))
+                                @if (!($adultDependantsView ?? false) && !($childNameMismatchView ?? false))
                                 <a href="{{ route('beneficiaries.upload.form') }}" class="btn btn-outline-primary"
                                     style="border-color: #01542B; color: #01542B;">
                                     <i class="fe fe-upload"></i> Bulk Upload
@@ -182,6 +193,8 @@
                                 <form method="GET" action="{{ route('beneficiaries.index') }}" id="filter-form">
                                     @if ($adultDependantsView ?? false)
                                         <input type="hidden" name="adult_dependants" value="1">
+                                    @elseif ($childNameMismatchView ?? false)
+                                        <input type="hidden" name="child_name_mismatches" value="1">
                                     @endif
                                     <div class="row align-items-end">
                                         <div class="col-lg-3 col-md-6 mb-2">
@@ -191,7 +204,7 @@
                                                 placeholder="Search by ID, Name, NIN, Phone..."
                                                 value="{{ request('search') }}">
                                         </div>
-                                        @if (!($adultDependantsView ?? false))
+                                        @if (!($adultDependantsView ?? false) && !($childNameMismatchView ?? false))
                                         <div class="col-lg-2 col-md-6 mb-2">
                                             <label class="small mb-1" style="color: #01542B;">Status</label>
                                             <select name="status" id="status" class="form-control form-control-sm">
@@ -266,7 +279,7 @@
                                                 style="background-color: #01542B; border-color: #01542B;">
                                                 <i class="fe fe-search"></i> Filter
                                             </button>
-                                            @if (!($adultDependantsView ?? false))
+                                            @if (!($adultDependantsView ?? false) && !($childNameMismatchView ?? false))
                                             <div class="btn-group flex-fill">
                                                 <button type="button" class="btn btn-sm btn-outline-success dropdown-toggle"
                                                     style="border-color: #01542B; color: #01542B;"
@@ -288,7 +301,7 @@
                                             @endif
                                         </div>
                                     </div>
-                                    @if (request()->hasAny(['search', 'status', 'program_id', 'facility_id', 'gender', 'category', 'adult_dependants']))
+                                    @if (request()->hasAny(['search', 'status', 'program_id', 'facility_id', 'gender', 'category', 'adult_dependants', 'child_name_mismatches']))
                                         <div class="mt-2">
                                             <a href="{{ route('beneficiaries.index') }}"
                                                 class="btn btn-sm btn-outline-secondary">
@@ -351,6 +364,62 @@
                                             </tr>
                                         @empty
                                             <tr><td colspan="8" class="text-center text-muted py-4">No dependants aged 18 or older match these filters.</td></tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
+                            </div>
+                        @elseif ($childNameMismatchView ?? false)
+                            <div class="alert alert-info d-flex align-items-start gap-2" role="status">
+                                <i class="fe fe-info mt-1"></i>
+                                <div>These families have children with different last names. Children are compared with their siblings only; their last name does not need to match the principal beneficiary.</div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover mg-b-0">
+                                    <thead class="thead-light">
+                                        <tr>
+                                            <th>Principal Beneficiary</th>
+                                            <th>Children</th>
+                                            <th>Last names found</th>
+                                            <th>Facility</th>
+                                            <th>Family record</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse ($beneficiaries as $family)
+                                            @php
+                                                $surnameGroups = $family->children
+                                                    ->map(function ($child) {
+                                                        $parts = preg_split('/\s+/u', trim((string) $child->name), -1, PREG_SPLIT_NO_EMPTY);
+                                                        return $parts ? end($parts) : null;
+                                                    })
+                                                    ->filter()
+                                                    ->unique(fn ($surname) => mb_strtolower($surname))
+                                                    ->values();
+                                            @endphp
+                                            <tr>
+                                                <td>
+                                                    <strong>{{ $family->fullname }}</strong>
+                                                    <small class="d-block text-muted">{{ $family->boschma_no }}</small>
+                                                </td>
+                                                <td>
+                                                    @foreach ($family->children as $child)
+                                                        <div class="mb-1">{{ $child->name ?: 'Name missing' }}</div>
+                                                    @endforeach
+                                                </td>
+                                                <td>
+                                                    @foreach ($surnameGroups as $surname)
+                                                        <span class="badge bg-warning text-dark mr-1">{{ $surname }}</span>
+                                                    @endforeach
+                                                </td>
+                                                <td>{{ $family->facility?->display_name ?? $family->facility?->name ?? 'Not assigned' }}</td>
+                                                <td>
+                                                    <a class="btn btn-sm btn-outline-primary" href="{{ route('beneficiaries.show', $family->id) }}">
+                                                        <i class="fe fe-external-link"></i> Open family
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        @empty
+                                            <tr><td colspan="5" class="text-center text-muted py-4">No families with sibling last-name differences match these filters.</td></tr>
                                         @endforelse
                                     </tbody>
                                 </table>
@@ -672,6 +741,16 @@
             margin: 0 !important;
         }
 
+        .summary-card-link {
+            cursor: pointer;
+        }
+
+        .summary-card-link:focus-visible {
+            outline: 3px solid rgba(1, 102, 52, 0.35);
+            outline-offset: 3px;
+            border-radius: 10px;
+        }
+
         .beneficiary-summary-grid .stats-card {
             margin-bottom: 0 !important;
         }
@@ -907,6 +986,19 @@
     </style>
 
     <script>
+        document.addEventListener('click', function(event) {
+            const card = event.target.closest('.summary-card-link[data-card-href]');
+            if (card) window.location.href = card.dataset.cardHref;
+        });
+
+        document.addEventListener('keydown', function(event) {
+            const card = event.target.closest('.summary-card-link[data-card-href]');
+            if (card && (event.key === 'Enter' || event.key === ' ')) {
+                event.preventDefault();
+                window.location.href = card.dataset.cardHref;
+            }
+        });
+
         function submitExport(format) {
             var form = document.getElementById('filter-form');
             // Remove any previous hidden export input

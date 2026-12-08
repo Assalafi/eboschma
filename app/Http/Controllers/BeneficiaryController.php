@@ -62,6 +62,73 @@ class BeneficiaryController extends Controller
             ->whereDate('dob', '<=', now()->subYears(18)->toDateString())
             ->count();
 
+        $hasDifferentSiblingSurname = function ($children) {
+            $children->whereExists(function ($siblings) {
+                $siblings->selectRaw('1')
+                    ->from('children as sibling')
+                    ->whereColumn('sibling.beneficiary_id', 'children.beneficiary_id')
+                    ->whereColumn('sibling.id', '<>', 'children.id')
+                    ->whereNotNull('sibling.name')
+                    ->whereNotNull('children.name')
+                    ->whereRaw("TRIM(sibling.name) <> '' AND TRIM(children.name) <> ''")
+                    ->whereRaw("LOWER(SUBSTRING_INDEX(TRIM(sibling.name), ' ', -1)) <> LOWER(SUBSTRING_INDEX(TRIM(children.name), ' ', -1))");
+            });
+        };
+
+        $childNameMismatchView = $request->boolean('child_name_mismatches');
+        $childNameMismatchCount = Beneficiary::whereHas('children', $hasDifferentSiblingSurname)->count();
+
+        if ($childNameMismatchView) {
+            $mismatchedFamiliesQuery = Beneficiary::with(['facility', 'children.facility'])
+                ->whereHas('children', $hasDifferentSiblingSurname);
+
+            if ($request->filled('search')) {
+                $search = trim($request->search);
+                $mismatchedFamiliesQuery->where(function ($q) use ($search) {
+                    $q->where('fullname', 'like', "%{$search}%")
+                        ->orWhere('boschma_no', 'like', "%{$search}%")
+                        ->orWhere('nin', 'like', "%{$search}%")
+                        ->orWhere('phone_no', 'like', "%{$search}%")
+                        ->orWhereHas('children', fn ($children) => $children->where('name', 'like', "%{$search}%")
+                            ->orWhere('boschma_no', 'like', "%{$search}%")
+                            ->orWhere('nin', 'like', "%{$search}%"));
+                });
+            }
+
+            if ($request->filled('facility_id')) {
+                $mismatchedFamiliesQuery->where('facility_id', $request->facility_id);
+            }
+
+            if ($request->filled('program_id')) {
+                $mismatchedFamiliesQuery->where('program_id', $request->program_id);
+            }
+
+            if ($request->filled('category')) {
+                $mismatchedFamiliesQuery->where('category', $request->category);
+            }
+
+            if ($request->filled('gender')) {
+                $mismatchedFamiliesQuery->whereHas('children', fn ($children) => $children->where('gender', $request->gender));
+            }
+
+            $mismatchedFamilies = $mismatchedFamiliesQuery->orderBy('fullname')->paginate(20)->withQueryString();
+            $facilities = Facility::orderBy('name')->get();
+            $programs = Program::orderBy('name')->get();
+            $categories = \App\Models\BeneficiaryCategory::orderBy('name')->get();
+
+            return view('admin.beneficiaries.index', [
+                'beneficiaries' => $mismatchedFamilies,
+                'facilities' => $facilities,
+                'programs' => $programs,
+                'categories' => $categories,
+                'statusCounts' => $statusCounts,
+                'adultDependantsView' => false,
+                'adultDependantsCount' => $adultDependantsCount,
+                'childNameMismatchView' => true,
+                'childNameMismatchCount' => $childNameMismatchCount,
+            ]);
+        }
+
         if ($adultDependantsView) {
             $adultDependantsQuery = Child::with(['beneficiary.facility', 'facility'])
                 ->whereNotNull('dob')
@@ -113,6 +180,8 @@ class BeneficiaryController extends Controller
                 'statusCounts' => $statusCounts,
                 'adultDependantsView' => true,
                 'adultDependantsCount' => $adultDependantsCount,
+                'childNameMismatchView' => false,
+                'childNameMismatchCount' => $childNameMismatchCount,
             ]);
         }
 
@@ -213,6 +282,8 @@ class BeneficiaryController extends Controller
             'statusCounts' => $statusCounts,
             'adultDependantsView' => false,
             'adultDependantsCount' => $adultDependantsCount,
+            'childNameMismatchView' => false,
+            'childNameMismatchCount' => $childNameMismatchCount,
         ]);
     }
 

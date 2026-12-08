@@ -200,7 +200,8 @@ class GenerateBulkIdCards implements ShouldQueue, ShouldBeUnique
      */
     protected function getBeneficiariesQuery()
     {
-        $query = Beneficiary::with(['facility', 'program', 'spouse', 'children']);
+        // Status can change after the job is queued, so recheck active eligibility at processing time.
+        $query = Beneficiary::active()->with(['facility', 'program', 'spouse', 'children']);
         
         $criteria = $this->bulkJob->generation_criteria ?? [];
         $generationType = $this->bulkJob->generation_type;

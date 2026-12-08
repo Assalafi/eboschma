@@ -20,10 +20,14 @@
                                     class="btn btn-danger btn-sm mr-1 mb-1">
                                     <i class="fe fe-file-text"></i> PDF
                                 </a>
-                                <a href="{{ route('beneficiaries.id-card', $beneficiary->id) }}"
-                                    class="btn btn-primary btn-sm mr-1 mb-1">
-                                    <i class="fe fe-credit-card"></i> View ID Card
-                                </a>
+                                @if ($beneficiary->isActive())
+                                    <a href="{{ route('beneficiaries.id-card', $beneficiary->id) }}"
+                                        class="btn btn-primary btn-sm mr-1 mb-1">
+                                        <i class="fe fe-credit-card"></i> View ID Card
+                                    </a>
+                                @else
+                                    <span class="badge badge-secondary mr-1 mb-1 p-2">ID card available for active beneficiaries only</span>
+                                @endif
                                 <a href="{{ route('beneficiaries.edit', $beneficiary->id) }}"
                                     class="btn btn-primary btn-sm mr-1 mb-1">
                                     <i class="fe fe-edit"></i> Edit

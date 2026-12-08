@@ -1642,6 +1642,8 @@ class BeneficiaryController extends Controller
      */
     public function generateIdCard(Beneficiary $beneficiary)
     {
+        abort_unless($beneficiary->isActive(), 403, 'ID cards are available only for active beneficiaries.');
+
         // Load beneficiary with relationships
         $beneficiary->load(['facility', 'program', 'spouse', 'children']);
         
@@ -1658,6 +1660,8 @@ class BeneficiaryController extends Controller
      */
     public function downloadIdCard(Beneficiary $beneficiary)
 {
+    abort_unless($beneficiary->isActive(), 403, 'ID cards are available only for active beneficiaries.');
+
     // Load program to determine card format
     $beneficiary->load(['facility', 'program', 'spouse', 'children']);
     
@@ -1816,16 +1820,18 @@ public function generateBulkIdCards(Request $request)
                 'message' => 'Cannot generate more than 100 ID cards at once'
             ], 400);
         }
+
+        $selectedCount = count(array_unique($beneficiaryIds));
         
-        $beneficiaries = Beneficiary::with(['facility', 'program', 'spouse', 'children'])
+        $beneficiaries = Beneficiary::active()->with(['facility', 'program', 'spouse', 'children'])
             ->whereIn('id', $beneficiaryIds)
             ->get();
         
         if ($beneficiaries->isEmpty()) {
             return response()->json([
                 'success' => false,
-                'message' => 'No valid beneficiaries found'
-            ], 404);
+                'message' => 'No active beneficiaries were selected. ID cards can only be generated for active beneficiaries.'
+            ], 422);
         }
         
         // Convert all images to base64 once
@@ -1942,7 +1948,9 @@ public function generateBulkIdCards(Request $request)
         // Return the file directly for download
         return response()->json([
             'success' => true,
-            'message' => 'Successfully generated ID cards',
+            'message' => $beneficiaries->count() < $selectedCount
+                ? 'ID cards generated for active beneficiaries only. Non-active selections were skipped.'
+                : 'Successfully generated ID cards',
             'count' => $beneficiaries->count(),
             'filename' => $filename,
             'download_url' => route('beneficiaries.bulk-id-cards.download', ['filename' => $filename])
@@ -1990,7 +1998,7 @@ public function downloadBulkIdCards($filename)
  */
 public function bulkIdCards(Request $request)
 {
-    $query = Beneficiary::with(['facility', 'program', 'spouse', 'children']);
+    $query = Beneficiary::active()->with(['facility', 'program', 'spouse', 'children']);
     
     // Apply filters
     if ($request->filled('status')) {
@@ -2132,7 +2140,7 @@ public function startBulkIdCardGeneration(Request $request)
                 break;
                 
             case 'status':
-                $request->validate(['status' => 'required|in:active,pending,inactive']);
+                $request->validate(['status' => 'required|in:active']);
                 $criteria = ['status' => $request->status];
                 break;
                 

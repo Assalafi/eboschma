@@ -572,10 +572,16 @@
                                                         class="btn btn-sm btn-info" title="Edit">
                                                         <i class="fe fe-edit"></i>
                                                     </a>
-                                                    <a href="{{ route('beneficiaries.id-card.download', $beneficiary->id) }}"
-                                                        class="btn btn-sm btn-primary" title="Download ID Card">
-                                                        <i class="fe fe-file"></i>
-                                                    </a>
+                                                    @if ($beneficiary->isActive())
+                                                        <a href="{{ route('beneficiaries.id-card.download', $beneficiary->id) }}"
+                                                            class="btn btn-sm btn-primary" title="Download ID Card">
+                                                            <i class="fe fe-file"></i>
+                                                        </a>
+                                                    @else
+                                                        <button type="button" class="btn btn-sm btn-secondary" title="ID cards are available for active beneficiaries only" disabled>
+                                                            <i class="fe fe-lock"></i>
+                                                        </button>
+                                                    @endif
                                                     <button type="button" class="btn btn-sm btn-danger btn-delete-beneficiary"
                                                         data-id="{{ $beneficiary->id }}"
                                                         data-boschma="{{ $beneficiary->boschma_no }}"

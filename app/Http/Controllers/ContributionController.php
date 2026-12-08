@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Contribution;
+use App\Models\Beneficiary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
@@ -68,6 +69,10 @@ class ContributionController extends Controller
             'year' => 'required|integer|min:2020|max:2100',
         ]);
 
+        if (!Beneficiary::active()->where('dp_no', trim($request->dp_no))->exists()) {
+            return back()->withErrors(['dp_no' => 'Contributions can only be recorded for active beneficiaries.'])->withInput();
+        }
+
         // Calculate 3.5% contribution
         $contributed = $request->amount * 0.035;
 
@@ -104,6 +109,10 @@ class ContributionController extends Controller
             'year' => 'required|integer|min:2020|max:2100',
             'status' => 'required|boolean',
         ]);
+
+        if (!Beneficiary::active()->where('dp_no', trim($request->dp_no))->exists()) {
+            return back()->withErrors(['dp_no' => 'Contributions can only be recorded for active beneficiaries.'])->withInput();
+        }
 
         // Calculate 3.5% contribution
         $contributed = $request->amount * 0.035;
@@ -239,6 +248,12 @@ class ContributionController extends Controller
 
                 $dp_no = trim($row[1]); // Column B (DP_NO)
                 $amount = floatval($row[2]); // Column C (SALARY)
+
+                if (!Beneficiary::active()->where('dp_no', $dp_no)->exists()) {
+                    $skipped++;
+                    $errors[] = "Row " . ($index + 2) . ": DP No {$dp_no} is not linked to an active beneficiary";
+                    continue;
+                }
                 
                 // Skip if amount is 0 or negative
                 if ($amount <= 0) {

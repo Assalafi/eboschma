@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\ContributionUpload;
 use App\Models\Contribution;
+use App\Models\Beneficiary;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Storage;
@@ -62,6 +63,14 @@ class ProcessContributionUpload implements ShouldQueue
 
                 $dpNo = trim($row[1]);
                 $amount = floatval($row[2]);
+
+                if (!Beneficiary::active()->where('dp_no', $dpNo)->exists()) {
+                    $failedCount++;
+                    $errors[] = "Row " . ($index + 2) . ": DP No {$dpNo} is not linked to an active beneficiary";
+                    $processedRows++;
+                    $upload->update(['processed_rows' => $processedRows]);
+                    continue;
+                }
                 
                 if ($amount <= 0) {
                     $failedCount++;

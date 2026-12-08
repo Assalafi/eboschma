@@ -10,6 +10,16 @@ class Beneficiary extends Model
 {
     use HasFactory;
 
+    public function scopeActive($query)
+    {
+        return $query->whereRaw("LOWER(TRIM(COALESCE(status, ''))) = ?", ['active']);
+    }
+
+    public function isActive(): bool
+    {
+        return strtolower(trim((string) $this->status)) === 'active';
+    }
+
     public const OCCUPATION_OPTIONS = [
         'Teacher/Education officer',
         'Trader/Business person',

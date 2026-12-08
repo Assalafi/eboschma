@@ -348,6 +348,16 @@ class ClaimController extends Controller
         
         \Log::info('✅ Patient details found: ' . ($patientDetails->fullname ?? $patientDetails->name));
 
+        $principalBeneficiary = $patientDetails instanceof Beneficiary
+            ? $patientDetails
+            : $patientDetails->beneficiary;
+        if (!$principalBeneficiary || !$principalBeneficiary->isActive()) {
+            return back()->withErrors(['patient_id' => 'Claims can only be created for active beneficiaries and their dependants.']);
+        }
+        if ($patientDetails instanceof Child && $patientDetails->dob && Carbon::parse($patientDetails->dob)->age >= 18) {
+            return back()->withErrors(['patient_id' => 'Adult child dependants are not eligible for covered services.']);
+        }
+
         // Get facility information
         \Log::info('🔍 Looking up facility with ID: ' . $validated['facility_id']);
         $facility = Facility::find($validated['facility_id']);
@@ -3301,6 +3311,14 @@ class ClaimController extends Controller
             }
             
             if ($details) {
+                $principalBeneficiary = $details instanceof Beneficiary ? $details : $details->beneficiary;
+                if (!$principalBeneficiary || !$principalBeneficiary->isActive()) {
+                    continue;
+                }
+                if ($details instanceof Child && $details->dob && Carbon::parse($details->dob)->age >= 18) {
+                    continue;
+                }
+
                 // Check if search matches name or NIN
                 $fullname = $details->fullname ?? $details->name ?? '';
                 $nin = $details->nin ?? '';

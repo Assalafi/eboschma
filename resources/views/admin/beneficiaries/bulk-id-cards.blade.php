@@ -68,7 +68,7 @@
                                             </div>
                                             <div class="flex-grow-1">
                                                 <strong class="d-block">All Beneficiaries</strong>
-                                                <small class="text-muted">Generate ID cards for all beneficiaries</small>
+                                                <small class="text-muted">Generate ID cards for all active beneficiaries</small>
                                             </div>
                                         </div>
                                     </button>
@@ -236,8 +236,6 @@
                                     style="border-radius: 8px;">
                                     <option value="">All Status</option>
                                     <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Active</option>
-                                    <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
-                                    <option value="inactive" {{ request('status') == 'inactive' ? 'selected' : '' }}>Inactive</option>
                                 </select>
                             </div>
                             <div class="col-md-2">
@@ -717,8 +715,6 @@
                                     data-placeholder="Choose status" style="border-radius: 10px;">
                                     <option value="">Choose status</option>
                                     <option value="active">Active</option>
-                                    <option value="pending">Pending</option>
-                                    <option value="inactive">Inactive</option>
                                 </select>
                             </div>
                         </div>

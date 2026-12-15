@@ -744,7 +744,7 @@ class EhrReportController extends Controller
 
     private function getFacilityComparison($programId, $dateFrom, $dateTo)
     {
-        $facilities = DB::table('facilities')->orderBy('name')->get(['id', 'name']);
+        $facilities = DB::table('facilities')->orderBy('name')->get(['id', 'name', 'type']);
 
         $result = [];
         foreach ($facilities as $fac) {

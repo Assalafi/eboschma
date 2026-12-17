@@ -344,6 +344,7 @@ Route::middleware(['auth:staff,web'])->group(function () {
     
     // Beneficiary CRUD - Order matters! Specific routes before parameterized routes
     Route::middleware(['permission:beneficiary.view,staff'])->group(function () {
+        Route::get('beneficiaries/summary', [BeneficiaryController::class, 'summary'])->name('beneficiaries.summary');
         Route::get('beneficiaries', [BeneficiaryController::class, 'index'])->name('beneficiaries.index');
     });
     Route::middleware(['permission:beneficiary.create,staff'])->group(function () {

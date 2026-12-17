@@ -288,6 +288,90 @@ class BeneficiaryController extends Controller
     }
 
     /**
+     * Show beneficiary totals grouped by program and category.
+     */
+    public function summary(Request $request)
+    {
+        $grouped = DB::table('beneficiaries')
+            ->leftJoin('programs', 'programs.id', '=', 'beneficiaries.program_id')
+            ->selectRaw("COALESCE(programs.id, 0) AS program_id, COALESCE(NULLIF(TRIM(programs.name), ''), 'Unassigned program') AS program_name, COALESCE(NULLIF(TRIM(beneficiaries.category), ''), 'Uncategorized') AS category, LOWER(TRIM(COALESCE(beneficiaries.status, ''))) AS status, COUNT(*) AS total")
+            ->groupByRaw("COALESCE(programs.id, 0), COALESCE(NULLIF(TRIM(programs.name), ''), 'Unassigned program'), COALESCE(NULLIF(TRIM(beneficiaries.category), ''), 'Uncategorized'), LOWER(TRIM(COALESCE(beneficiaries.status, '')))")
+            ->get();
+
+        $rowsByKey = [];
+        $programTotals = [];
+        $overall = ['total' => 0, 'active' => 0, 'pending' => 0, 'inactive' => 0, 'deceased' => 0, 'rejected' => 0, 'other' => 0];
+
+        foreach ($grouped as $group) {
+            $programId = (int) $group->program_id;
+            $key = $programId . '|' . $group->category;
+            $status = in_array($group->status, ['active', 'pending', 'inactive', 'deceased', 'rejected'], true)
+                ? $group->status
+                : 'other';
+            $count = (int) $group->total;
+
+            if (!isset($rowsByKey[$key])) {
+                $rowsByKey[$key] = [
+                    'program_id' => $programId,
+                    'program_name' => $group->program_name,
+                    'category' => $group->category,
+                    'total' => 0,
+                    'active' => 0,
+                    'pending' => 0,
+                    'inactive' => 0,
+                    'deceased' => 0,
+                    'rejected' => 0,
+                    'other' => 0,
+                ];
+            }
+
+            $rowsByKey[$key]['total'] += $count;
+            $rowsByKey[$key][$status] += $count;
+            $overall['total'] += $count;
+            $overall[$status] += $count;
+
+            if (!isset($programTotals[$programId])) {
+                $programTotals[$programId] = [
+                    'name' => $group->program_name,
+                    'total' => 0,
+                    'categories' => [],
+                ];
+            }
+            $programTotals[$programId]['total'] += $count;
+            $programTotals[$programId]['categories'][$group->category] = true;
+        }
+
+        $rows = array_values($rowsByKey);
+        usort($rows, fn ($a, $b) => strcasecmp($a['program_name'], $b['program_name']) ?: strcasecmp($a['category'], $b['category']));
+        uasort($programTotals, fn ($a, $b) => strcasecmp($a['name'], $b['name']));
+        $categoryCount = count(array_unique(array_column($rows, 'category')));
+
+        if ($request->query('export') === 'csv') {
+            return response()->streamDownload(function () use ($rows) {
+                $output = fopen('php://output', 'w');
+                fputcsv($output, ['Program', 'Category', 'Total', 'Active', 'Pending', 'Inactive', 'Deceased', 'Rejected', 'Other statuses']);
+                foreach ($rows as $row) {
+                    fputcsv($output, [
+                        $row['program_name'], $row['category'], $row['total'], $row['active'],
+                        $row['pending'], $row['inactive'], $row['deceased'], $row['rejected'], $row['other'],
+                    ]);
+                }
+                fclose($output);
+            }, 'beneficiary-program-category-summary-' . now()->format('Ymd-His') . '.csv', [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+            ]);
+        }
+
+        return view('admin.beneficiaries.summary', [
+            'rows' => $rows,
+            'programTotals' => $programTotals,
+            'overall' => $overall,
+            'programCount' => count($programTotals),
+            'categoryCount' => $categoryCount,
+        ]);
+    }
+
+    /**
      * Show verification page before creating a beneficiary.
      */
     public function verify()

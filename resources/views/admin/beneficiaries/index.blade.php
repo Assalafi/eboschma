@@ -156,6 +156,9 @@
                                 <p class="card-sub-title" style="color: #01542B;">{{ ($adultDependantsView ?? false) ? 'Children who have reached 18 are not eligible for dependant services.' : (($childNameMismatchView ?? false) ? 'Families where siblings have different last names. A child’s surname does not need to match the principal beneficiary.' : 'List of all registered beneficiaries in the system') }}</p>
                             </div>
                             <div class="d-flex gap-2">
+                                <a href="{{ route('beneficiaries.summary') }}" class="btn btn-outline-success">
+                                    <i class="fe fe-pie-chart"></i> Summary
+                                </a>
                                 @if (!($adultDependantsView ?? false) && !($childNameMismatchView ?? false))
                                 <a href="{{ route('beneficiaries.upload.form') }}" class="btn btn-outline-primary"
                                     style="border-color: #01542B; color: #01542B;">
